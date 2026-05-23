@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ローマ字タイピング練習</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Yu Gothic", "Meiryo", sans-serif;
+      background: #111827;
+      color: white;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app {
+      width: min(960px, 94vw);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 44px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle, .status {
+      font-size: 22px;
+      color: #d1d5db;
+      margin-bottom: 24px;
+    }
+
+    .box {
+      background: #1f2937;
+      border-radius: 24px;
+      padding: 36px 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+      margin-bottom: 24px;
+    }
+
+    .mode-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin: 24px 0;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-weight: 900;
+      border-radius: 999px;
+      padding: 16px 28px;
+      font-size: 20px;
+    }
+
+    .mode {
+      border-radius: 18px;
+      background: #f9fafb;
+      color: #111827;
+      padding: 20px 34px;
+      font-size: 24px;
+      border: 3px solid transparent;
+    }
+
+    .mode.selected {
+      background: #facc15;
+      border-color: white;
+      transform: scale(1.05);
+    }
+
+    .start {
+      background: #22c55e;
+      color: #052e16;
+      font-size: 28px;
+      padding: 20px 56px;
+    }
+
+    .small {
+      color: #9ca3af;
+      line-height: 1.8;
+      font-size: 15px;
+      margin-top: 18px;
+    }
+
+    .japanese {
+      font-size: 56px;
+      font-weight: 900;
+      color: #facc15;
+      margin: 10px 0 14px;
+      letter-spacing: 0.08em;
+    }
+
+    .romaji {
+      font-size: 34px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      margin: 22px 0;
+      color: #e5e7eb;
+      word-break: break-all;
+    }
+
+    .done {
+      color: #4ade80;
+    }
+
+    .current {
+      background: #facc15;
+      color: #111827;
+      border-radius: 8px;
+      padding: 2px 6px;
+    }
+
+    .rest {
+      color: #e5e7eb;
+    }
+
+    .input-view {
+      min-height: 44px;
+      font-size: 26px;
+      color: #93c5fd;
+      margin-top: 10px;
+      letter-spacing: 0.05em;
+    }
+
+    .message {
+      min-height: 34px;
+      font-size: 24px;
+      font-weight: 900;
+      margin-bottom: 18px;
+    }
+
+    .correct { color: #4ade80; }
+    .wrong { color: #fb7185; }
+
+    .clear {
+      font-size: 86px;
+      font-weight: 900;
+      color: #22c55e;
+      animation: pop 0.5s ease-out;
+    }
+
+    .clear-sub {
+      font-size: 30px;
+      color: #facc15;
+      font-weight: 900;
+      margin-bottom: 28px;
+    }
+
+    .reset, .title-button, .sound {
+      background: #38bdf8;
+      color: #082f49;
+      margin: 6px;
+    }
+
+    .sound.off {
+      background: #9ca3af;
+      color: #111827;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      80% { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+
+    @media (max-width: 700px) {
+      h1 { font-size: 32px; }
+      .japanese { font-size: 40px; }
+      .romaji { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="screen"></div>
+  </div>
+
+  <script>
+    const wordBank = [
+      { ja: "あさごはん", romaji: "asagohan" },
+      { ja: "いぬのさんぽ", romaji: "inunosanpo" },
+      { ja: "うみのむこう", romaji: "uminomukou" },
+      { ja: "えんぴつばこ", romaji: "enpitsubako" },
+      { ja: "おもしろいね", romaji: "omoshiroine" },
+      { ja: "かぜがふく", romaji: "kazegafuku" },
+      { ja: "きれいなそら", romaji: "kireinasora" },
+      { ja: "くるまのなか", romaji: "kurumanonaka" },
+      { ja: "けしきがいい", romaji: "keshikigaii" },
+      { ja: "こたえをかく", romaji: "kotaewokaku" },
+      { ja: "さくらがさく", romaji: "sakuragasaku" },
+      { ja: "しろいくつ", romaji: "shiroikutsu" },
+      { ja: "すこしだけ", romaji: "sukoshidake" },
+      { ja: "せかいをみる", romaji: "sekaiwomiru" },
+      { ja: "そらをみあげる", romaji: "sorawomiageru" },
+      { ja: "たのしいひ", romaji: "tanoshiihi" },
+      { ja: "ちいさなこえ", romaji: "chiisanakoe" },
+      { ja: "つくえのうえ", romaji: "tsukuenoue" },
+      { ja: "てがみをかく", romaji: "tegamiwokaku" },
+      { ja: "ともだちといく", romaji: "tomodachitoiku" },
+      { ja: "なつのあさ", romaji: "natsunoasa" },
+      { ja: "にほんのこと", romaji: "nihonnokoto" },
+      { ja: "ぬのをたたむ", romaji: "nunowotatamu" },
+      { ja: "ねこがねむる", romaji: "nekoganemuru" },
+      { ja: "のぼりざか", romaji: "noborizaka" },
+      { ja: "はやくはしる", romaji: "hayakuhashiru" },
+      { ja: "ひかりがさす", romaji: "hikarigasasu" },
+      { ja: "ふゆのよる", romaji: "fuyunoyoru" },
+      { ja: "へやをでる", romaji: "heyawoderu" },
+      { ja: "ほしがみえる", romaji: "hoshigamieru" },
+      { ja: "まどをあける", romaji: "madowoakeru" },
+      { ja: "みちをあるく", romaji: "michiwoaruku" },
+      { ja: "むしをみつける", romaji: "mushiwomitsukeru" },
+      { ja: "めがねをかける", romaji: "meganewokakeru" },
+      { ja: "もりのなか", romaji: "morinonaka" },
+      { ja: "やまにのぼる", romaji: "yamaninoboru" },
+      { ja: "ゆめをみる", romaji: "yumewomiru" },
+      { ja: "よるがあける", romaji: "yorugaakeru" },
+      { ja: "らじおをきく", romaji: "rajiowokiku" },
+      { ja: "りんごをたべる", romaji: "ringowotaberu" },
+      { ja: "るすばんする", romaji: "rusubansuru" },
+      { ja: "れんしゅうする", romaji: "renshuusuru" },
+      { ja: "ろうかをあるく", romaji: "roukawoaruku" },
+      { ja: "わらっている", romaji: "waratteiru" },
+      { ja: "がっこうへいく", romaji: "gakkouheiku" },
+      { ja: "ぎゅうにゅう", romaji: "gyuunyuu" },
+      { ja: "じてんしゃにのる", romaji: "jitenshaninoru" },
+      { ja: "でんしゃにのる", romaji: "denshaninoru" },
+      { ja: "べんきょうする", romaji: "benkyousuru" },
+      { ja: "ぽけっとのなか", romaji: "pokettononaka" }
+    ];
+
+    let selectedMode = 5;
+    let totalQuestions = 5;
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let typed = "";
+    let soundEnabled = true;
+    let audioContext;
+    let acceptingInput = false;
+
+    function shuffle(array) {
+      const copied = [...array];
+      for (let i = copied.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copied[i], copied[j]] = [copied[j], copied[i]];
+      }
+      return copied;
+    }
+
+    function getAudioContext() {
+      if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioContext.state === "suspended") audioContext.resume();
+      return audioContext;
+    }
+
+    function beep(frequency, duration, type = "sine", volume = 0.08) {
+      if (!soundEnabled) return;
+      const ctx = getAudioContext();
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
+      gainNode.gain.setValueAtTime(volume, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+      oscillator.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + duration);
+    }
+
+    function playTypeSound() { beep(520, 0.04, "square", 0.025); }
+    function playCorrectSound() { beep(660, 0.08); setTimeout(() => beep(880, 0.10), 90); }
+    function playWrongSound() { beep(220, 0.18, "sawtooth", 0.06); setTimeout(() => beep(160, 0.20, "sawtooth", 0.05), 120); }
+    function playClearSound() { [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => beep(n, 0.18, "triangle", 0.08), i * 130)); }
+
+    function showTitle() {
+      acceptingInput = false;
+      document.getElementById("screen").innerHTML = `
+        <h1>ローマ字タイピング練習</h1>
+        <div class="subtitle">7〜10文字程度の日本語をローマ字で入力</div>
+        <div class="box">
+          <div class="mode-buttons">
+            <button class="mode ${selectedMode === 5 ? 'selected' : ''}" onclick="selectMode(5)">5問連続</button>
+            <button class="mode ${selectedMode === 10 ? 'selected' : ''}" onclick="selectMode(10)">10問連続</button>
+            <button class="mode ${selectedMode === 15 ? 'selected' : ''}" onclick="selectMode(15)">15問連続</button>
+          </div>
+          <button class="start" onclick="startGame()">START</button>
+        </div>
+        <button class="sound ${soundEnabled ? '' : 'off'}" onclick="toggleSound()">効果音 ${soundEnabled ? 'ON' : 'OFF'}</button>
+        <div class="small">
+          画面の日本語を、表示されたローマ字どおりにキーボードで入力します。<br>
+          途中で1文字でも間違えたら、1問目に戻ります。
+        </div>
+      `;
+    }
+
+    function selectMode(num) {
+      playTypeSound();
+      selectedMode = num;
+      totalQuestions = num;
+      showTitle();
+    }
+
+    function startGame() {
+      playTypeSound();
+      totalQuestions = selectedMode;
+      currentQuestions = shuffle(wordBank).slice(0, totalQuestions);
+      currentIndex = 0;
+      typed = "";
+      acceptingInput = true;
+      showQuestion();
+    }
+
+    function showQuestion(messageText = "", messageClass = "") {
+      acceptingInput = true;
+
+      if (currentIndex >= totalQuestions) {
+        acceptingInput = false;
+        document.getElementById("screen").innerHTML = `
+          <h1>ローマ字タイピング練習</h1>
+          <div class="clear">CLEAR!</div>
+          <div class="clear-sub">${totalQuestions}問連続クリア！</div>
+          <button class="reset" onclick="startGame()">同じモードで新しい問題</button>
+          <button class="title-button" onclick="showTitle()">タイトルへ戻る</button>
+        `;
+        playClearSound();
+        return;
+      }
+
+      const q = currentQuestions[currentIndex];
+      document.getElementById("screen").innerHTML = `
+        <h1>ローマ字タイピング練習</h1>
+        <div class="status">${currentIndex + 1}問目 / ${totalQuestions}問連続</div>
+        <div class="message ${messageClass}">${messageText}</div>
+        <div class="box">
+          <div class="japanese">${q.ja}</div>
+          <div class="romaji" id="romajiView"></div>
+          <div class="input-view">入力：<span id="typedView"></span></div>
+        </div>
+        <div>
+          <button class="reset" onclick="startGame()">新しい問題で再スタート</button>
+          <button class="title-button" onclick="showTitle()">タイトルへ戻る</button>
+          <button class="sound ${soundEnabled ? '' : 'off'}" onclick="toggleSound()">効果音 ${soundEnabled ? 'ON' : 'OFF'}</button>
+        </div>
+        <div class="small">キーボード入力してください。大文字・小文字は区別しません。</div>
+      `;
+      updateTypingView();
+    }
+
+    function updateTypingView() {
+      const q = currentQuestions[currentIndex];
+      if (!q) return;
+      const target = q.romaji;
+      const done = target.slice(0, typed.length);
+      const current = target.slice(typed.length, typed.length + 1);
+      const rest = target.slice(typed.length + 1);
+      document.getElementById("romajiView").innerHTML = `
+        <span class="done">${done}</span><span class="current">${current}</span><span class="rest">${rest}</span>
+      `;
+      document.getElementById("typedView").textContent = typed;
+    }
+
+    function handleKey(e) {
+      if (!acceptingInput) return;
+      if (e.key.length !== 1) return;
+
+      const key = e.key.toLowerCase();
+      if (!/^[a-z]$/.test(key)) return;
+
+      const q = currentQuestions[currentIndex];
+      const target = q.romaji;
+      const expected = target[typed.length];
+
+      if (key === expected) {
+        typed += key;
+        playTypeSound();
+        updateTypingView();
+
+        if (typed === target) {
+          currentIndex++;
+          typed = "";
+          acceptingInput = false;
+          playCorrectSound();
+          setTimeout(() => showQuestion("正解！", "correct"), 420);
+        }
+      } else {
+        playWrongSound();
+        currentIndex = 0;
+        typed = "";
+        acceptingInput = false;
+        setTimeout(() => showQuestion("ミス！1問目に戻ります", "wrong"), 650);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) playTypeSound();
+      showTitle();
+    }
+
+    document.addEventListener("keydown", handleKey);
+    showTitle();
+  </script>
+</body>
+</html>
